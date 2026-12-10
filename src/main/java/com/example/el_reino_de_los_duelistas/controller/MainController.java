@@ -55,7 +55,8 @@ public class MainController {
         colNombre.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getNombre()));
         colFranquicia.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFranquicia()));
         colEstado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEstado()));
-        colProveedor.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getProveedor().getNombreCompleto()));
+        colProveedor.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getProveedor() != null ? c.getValue().getProveedor().getNombreCompleto() : ""));
         colPrecioFinal.setCellValueFactory(c ->
                 new SimpleStringProperty(formatearMoneda(c.getValue().calcularPrecioFinal())));
 
@@ -94,10 +95,9 @@ public class MainController {
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
         confirmacion.setTitle("Confirmar eliminación");
         confirmacion.setHeaderText("¿Eliminar el ítem seleccionado?");
-        confirmacion.setContentText("Se eliminará " + describir(seleccionada) + " del catálogo.");
-
+        confirmacion.setContentText(describir(seleccionada));
         Optional<ButtonType> respuesta = confirmacion.showAndWait();
-        if (!respuesta.isPresent() || respuesta.get() != ButtonType.OK) {
+        if (respuesta.isEmpty() || respuesta.get() != ButtonType.OK) {
             mostrarInfo("Eliminación cancelada.");
             return;
         }
@@ -113,8 +113,13 @@ public class MainController {
 
     private void abrirFormulario(CartaColeccionable cartaEditar) {
         try {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/com/example/el_reino_de_los_duelistas/registro-view.fxml"));
+            URL fxmlUrl = localizarRecurso("registro-view.fxml", "view/registro-view.fxml");
+            if (fxmlUrl == null) {
+                mostrarError("No se encontró registro-view.fxml.");
+                return;
+            }
+
+            FXMLLoader loader = new FXMLLoader(fxmlUrl);
             Scene scene = new Scene(loader.load(), 760, 560);
             aplicarEstilos(scene);
 
@@ -150,10 +155,24 @@ public class MainController {
     }
 
     private void aplicarEstilos(Scene scene) {
-        URL cssUrl = getClass().getResource("/com/example/el_reino_de_los_duelistas/styles.css");
+        URL cssUrl = localizarRecurso("styles.css", "view/styles.css");
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
         }
+    }
+
+    private URL localizarRecurso(String... rutas) {
+        for (String ruta : rutas) {
+            URL url = getClass().getResource(ruta);
+            if (url != null) {
+                return url;
+            }
+            url = getClass().getResource("/com/example/el_reino_de_los_duelistas/" + ruta);
+            if (url != null) {
+                return url;
+            }
+        }
+        return null;
     }
 
     private String describir(CartaColeccionable carta) {

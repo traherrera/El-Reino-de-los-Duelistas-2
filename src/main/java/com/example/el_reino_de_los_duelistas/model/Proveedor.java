@@ -19,17 +19,16 @@ public class Proveedor {
         setId(id);
     }
 
+
     public int getId() {
         return id;
     }
-
     public void setId(int id) {
         if (id < 0) {
             throw new IllegalArgumentException("El identificador del proveedor no puede ser negativo.");
         }
         this.id = id;
     }
-
     public String getRut() {
         return rut;
     }
@@ -40,8 +39,8 @@ public class Proveedor {
         }
         this.rut = rut.trim();
     }
-
     public String getNombreCompleto() {
+
         return nombreCompleto;
     }
 
@@ -78,4 +77,5 @@ public class Proveedor {
     public String toString() {
         return nombreCompleto + " (" + rut + ")";
     }
+
 }

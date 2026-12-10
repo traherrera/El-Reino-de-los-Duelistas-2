@@ -7,7 +7,6 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
@@ -29,7 +28,7 @@
         <Region HBox.hgrow="ALWAYS"/>
 
         <Label text="Buscar (SKU / Proveedor):" styleClass="subtitulo"/>
-        <TextField fx:id="txtBuscar" promptText="Ej: YGO-0001 o nombre/RUT..." prefWidth="240"/>
+        <TextField fx:id="txtBuscar" promptText="Ej: YGO-0001 o Camila..." prefWidth="240"/>
     </HBox>
 
     <Label fx:id="lblMensaje" wrapText="true" styleClass="mensaje-info" text="Listo para operar sobre el catálogo."/>

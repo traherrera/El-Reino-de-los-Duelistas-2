@@ -17,7 +17,7 @@ import javafx.stage.Stage;
 
 public class RegistroController {
 
-    @FXML private Label lblTituloForm;
+    @FXML private Label lblTitulo;
     @FXML private ComboBox<String> cbTipo;
     @FXML private TextField txtSku;
     @FXML private TextField txtNombre;
@@ -39,7 +39,6 @@ public class RegistroController {
     @FXML private TextField txtProvNombre;
     @FXML private TextField txtProvCorreo;
     @FXML private TextField txtProvTelefono;
-    @FXML private Button btnGuardarProveedor;
 
     @FXML private Button btnGuardar;
     @FXML private Button btnCerrar;
@@ -53,18 +52,25 @@ public class RegistroController {
     private void initialize() {
         cbTipo.setItems(FXCollections.observableArrayList(
                 CartaIndividual.TIPO, ProductoSellado.TIPO, CartaGradeada.TIPO));
-        cbTipo.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipo());
+        cbTipo.valueProperty().addListener((obs, oldV, newV) -> actualizarCamposPorTipo());
 
-        cbFranquicia.setItems(FXCollections.observableArrayList(CartaColeccionable.FRANQUICIAS_VALIDAS));
-        cbIdioma.setItems(FXCollections.observableArrayList(CartaColeccionable.IDIOMAS_VALIDOS));
-        cbEstado.setItems(FXCollections.observableArrayList(CartaColeccionable.ESTADOS_VALIDOS));
+        cbFranquicia.setItems(FXCollections.observableArrayList(
+                "Magic", "Pokémon", "Yu-Gi-Oh!"));
+        cbIdioma.setItems(FXCollections.observableArrayList(
+                "Español", "Inglés", "Japonés"));
+        cbEstado.setItems(FXCollections.observableArrayList(
+                "En revisión", "Disponible", "Reservada", "Vendida"));
 
-        cbCondicion.setItems(FXCollections.observableArrayList(CartaIndividual.CONDICIONES_VALIDAS));
-        cbAcabado.setItems(FXCollections.observableArrayList(CartaIndividual.ACABADOS_VALIDOS));
-        cbFormato.setItems(FXCollections.observableArrayList(ProductoSellado.FORMATOS_VALIDOS));
-        cbCertificadora.setItems(FXCollections.observableArrayList(CartaGradeada.CERTIFICADORAS_VALIDAS));
+        cbCondicion.setItems(FXCollections.observableArrayList(
+                "Nueva", "Casi nueva", "Usada", "Dañada"));
+        cbAcabado.setItems(FXCollections.observableArrayList(
+                "Normal", "Especial", "Full Art"));
+        cbFormato.setItems(FXCollections.observableArrayList(
+                "Sobre individual", "Mazo preconstruido", "Caja de sobres"));
+        cbCertificadora.setItems(FXCollections.observableArrayList(
+                "PSA", "Beckett", "CGC"));
 
-        cbEstado.setValue(CartaColeccionable.ESTADOS_VALIDOS.get(0));
+        cbEstado.setValue("En revisión");
         txtDescuento.setText("0");
         actualizarCamposPorTipo();
     }
@@ -75,7 +81,7 @@ public class RegistroController {
         cargarProveedores();
 
         if (cartaEditar != null) {
-            lblTituloForm.setText("Editar Ítem del Catálogo");
+            lblTitulo.setText("Editar Ítem");
             btnGuardar.setText("Guardar cambios");
             cbTipo.setValue(cartaEditar.getTipo());
             cbTipo.setDisable(true);
@@ -97,18 +103,15 @@ public class RegistroController {
                 }
             }
 
-            if (cartaEditar instanceof CartaIndividual) {
-                CartaIndividual ind = (CartaIndividual) cartaEditar;
+            if (cartaEditar instanceof CartaIndividual ind) {
                 cbCondicion.setValue(ind.getCondicionFisica());
                 cbAcabado.setValue(ind.getAcabado());
-            } else if (cartaEditar instanceof ProductoSellado) {
-                ProductoSellado sellado = (ProductoSellado) cartaEditar;
-                cbFormato.setValue(sellado.getFormato());
-                txtCantidadCartas.setText(String.valueOf(sellado.getCantidadCartas()));
-            } else if (cartaEditar instanceof CartaGradeada) {
-                CartaGradeada gradeada = (CartaGradeada) cartaEditar;
-                cbCertificadora.setValue(gradeada.getEmpresaCertificadora());
-                txtCalificacion.setText(String.valueOf(gradeada.getCalificacion()));
+            } else if (cartaEditar instanceof ProductoSellado sell) {
+                cbFormato.setValue(sell.getFormato());
+                txtCantidadCartas.setText(String.valueOf(sell.getCantidadCartas()));
+            } else if (cartaEditar instanceof CartaGradeada grad) {
+                cbCertificadora.setValue(grad.getEmpresaCertificadora());
+                txtCalificacion.setText(String.valueOf(grad.getCalificacion()));
             }
             actualizarCamposPorTipo();
         }
@@ -121,16 +124,16 @@ public class RegistroController {
     @FXML
     private void onGuardarProveedor() {
         try {
-            Proveedor nuevo = new Proveedor(
+            Proveedor prov = new Proveedor(
                     txtProvRut.getText(),
                     txtProvNombre.getText(),
                     txtProvCorreo.getText(),
                     txtProvTelefono.getText()
             );
-            repository.registrarProveedor(nuevo);
+            repository.registrarProveedor(prov);
             cargarProveedores();
             for (Proveedor p : cbProveedor.getItems()) {
-                if (p.getId() == nuevo.getId()) {
+                if (p.getId() == prov.getId()) {
                     cbProveedor.setValue(p);
                     break;
                 }
@@ -139,7 +142,7 @@ public class RegistroController {
             txtProvNombre.clear();
             txtProvCorreo.clear();
             txtProvTelefono.clear();
-            mostrarMensaje("Proveedor registrado y seleccionado.", false);
+            mostrarMensaje("Proveedor agregado.", false);
         } catch (IllegalArgumentException | PersistenciaException e) {
             mostrarMensaje(e.getMessage(), true);
         }
@@ -148,7 +151,7 @@ public class RegistroController {
     @FXML
     private void onGuardar() {
         try {
-            CartaColeccionable carta = crearCartaDesdeFormulario();
+            CartaColeccionable carta = crearCarta();
             if (cartaEnEdicion == null) {
                 repository.registrarCarta(carta);
             } else {
@@ -156,7 +159,7 @@ public class RegistroController {
                 repository.actualizarCarta(carta);
             }
             guardadoExitoso = true;
-            cerrarVentana();
+            cerrar();
         } catch (IllegalArgumentException | PersistenciaException e) {
             mostrarMensaje(e.getMessage(), true);
         }
@@ -164,7 +167,7 @@ public class RegistroController {
 
     @FXML
     private void onCerrar() {
-        cerrarVentana();
+        cerrar();
     }
 
     private void cargarProveedores() {
@@ -175,84 +178,109 @@ public class RegistroController {
         }
     }
 
-    private CartaColeccionable crearCartaDesdeFormulario() {
+    private CartaColeccionable crearCarta() {
         String tipo = cbTipo.getValue();
         if (tipo == null) {
-            throw new IllegalArgumentException("Selecciona la categoría del producto.");
+            throw new IllegalArgumentException("Selecciona un tipo de ítem.");
         }
 
-        String sku = txtSku.getText();
-        String nombre = txtNombre.getText();
-        String franquicia = cbFranquicia.getValue();
-        String idioma = cbIdioma.getValue();
-        double precioBase = leerDecimal(txtPrecioBase.getText(), "El precio base debe ser un número válido.");
-        String estado = cbEstado.getValue();
-        Proveedor proveedor = cbProveedor.getValue();
+        double precioBase = leerDouble(txtPrecioBase.getText(), "Precio base inválido.");
+        Proveedor prov = cbProveedor.getValue();
 
         CartaColeccionable carta;
         if (CartaIndividual.TIPO.equals(tipo)) {
-            carta = new CartaIndividual(sku, nombre, franquicia, idioma, precioBase, estado, proveedor,
-                    cbCondicion.getValue(), cbAcabado.getValue());
+            carta = new CartaIndividual(
+                    txtSku.getText(),
+                    txtNombre.getText(),
+                    cbFranquicia.getValue(),
+                    cbIdioma.getValue(),
+                    precioBase,
+                    cbEstado.getValue(),
+                    prov,
+                    cbCondicion.getValue(),
+                    cbAcabado.getValue()
+            );
         } else if (ProductoSellado.TIPO.equals(tipo)) {
-            int cantCartas = leerEntero(txtCantidadCartas.getText(), "La cantidad de cartas (5 a 360) debe ser un entero.");
-            carta = new ProductoSellado(sku, nombre, franquicia, idioma, precioBase, estado, proveedor,
-                    cbFormato.getValue(), cantCartas);
+            int cant = leerInt(txtCantidadCartas.getText(), "Cantidad de cartas inválida (5 a 360).");
+            carta = new ProductoSellado(
+                    txtSku.getText(),
+                    txtNombre.getText(),
+                    cbFranquicia.getValue(),
+                    cbIdioma.getValue(),
+                    precioBase,
+                    cbEstado.getValue(),
+                    prov,
+                    cbFormato.getValue(),
+                    cant
+            );
         } else if (CartaGradeada.TIPO.equals(tipo)) {
-            int calificacion = leerEntero(txtCalificacion.getText(), "La calificación (1 a 10) debe ser un entero.");
-            carta = new CartaGradeada(sku, nombre, franquicia, idioma, precioBase, estado, proveedor,
-                    cbCertificadora.getValue(), calificacion);
+            int calif = leerInt(txtCalificacion.getText(), "Calificación inválida (1 a 10).");
+            carta = new CartaGradeada(
+                    txtSku.getText(),
+                    txtNombre.getText(),
+                    cbFranquicia.getValue(),
+                    cbIdioma.getValue(),
+                    precioBase,
+                    cbEstado.getValue(),
+                    prov,
+                    cbCertificadora.getValue(),
+                    calif
+            );
         } else {
-            throw new IllegalArgumentException("Categoría no reconocida.");
+            throw new IllegalArgumentException("Tipo no reconocido.");
         }
 
         if (txtDescuento.getText() != null && !txtDescuento.getText().trim().isEmpty()) {
-            double desc = leerDecimal(txtDescuento.getText(), "El descuento promocional debe ser numérico.");
-            carta.aplicarDescuentoPromocional(desc);
+            carta.aplicarDescuentoPromocional(leerDouble(txtDescuento.getText(), "Descuento inválido."));
         }
         return carta;
     }
 
     private void actualizarCamposPorTipo() {
         String tipo = cbTipo.getValue();
-        boolean esIndividual = CartaIndividual.TIPO.equals(tipo);
-        boolean esSellado = ProductoSellado.TIPO.equals(tipo);
-        boolean esGradeada = CartaGradeada.TIPO.equals(tipo);
+        boolean esInd = CartaIndividual.TIPO.equals(tipo);
+        boolean esSell = ProductoSellado.TIPO.equals(tipo);
+        boolean esGrad = CartaGradeada.TIPO.equals(tipo);
 
-        cbCondicion.setDisable(!esIndividual);
-        cbAcabado.setDisable(!esIndividual);
+        cbCondicion.setDisable(!esInd);
+        cbAcabado.setDisable(!esInd);
 
-        cbFormato.setDisable(!esSellado);
-        txtCantidadCartas.setDisable(!esSellado);
+        cbFormato.setDisable(!esSell);
+        txtCantidadCartas.setDisable(!esSell);
 
-        cbCertificadora.setDisable(!esGradeada);
-        txtCalificacion.setDisable(!esGradeada);
+        cbCertificadora.setDisable(!esGrad);
+        txtCalificacion.setDisable(!esGrad);
     }
 
-    private int leerEntero(String texto, String mensajeError) {
+    private int leerInt(String valor, String msg) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException(msg);
+        }
         try {
-            return Integer.parseInt(texto.trim());
-        } catch (Exception e) {
-            throw new IllegalArgumentException(mensajeError);
+            return Integer.parseInt(valor.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(msg);
         }
     }
 
-    private double leerDecimal(String texto, String mensajeError) {
+    private double leerDouble(String valor, String msg) {
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException(msg);
+        }
         try {
-            return Double.parseDouble(texto.trim());
-        } catch (Exception e) {
-            throw new IllegalArgumentException(mensajeError);
+            return Double.parseDouble(valor.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(msg);
         }
     }
 
     private void mostrarMensaje(String texto, boolean esError) {
-        lblMensajeForm.setVisible(true);
-        lblMensajeForm.setManaged(true);
         lblMensajeForm.getStyleClass().removeAll("mensaje-error", "mensaje-ok");
         lblMensajeForm.getStyleClass().add(esError ? "mensaje-error" : "mensaje-ok");
         lblMensajeForm.setText(texto);
     }
 
-    private void cerrarVentana() {
+    private void cerrar() {
         Stage stage = (Stage) btnCerrar.getScene().getWindow();
         stage.close();
     }
